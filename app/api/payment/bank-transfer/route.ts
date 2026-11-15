@@ -68,11 +68,19 @@ export async function POST(request: NextRequest) {
     topicId = validIds.join(',')
   }
 
-  const path = `${user.id}/${Date.now()}-${slip.name}`
+  if (!slip.type.startsWith('image/') || slip.size === 0 || slip.size > 3_500_000) {
+    return NextResponse.json({ error: 'กรุณาเลือกรูปสลิปขนาดไม่เกิน 3.5 MB' }, { status: 400 })
+  }
+
+  // Storage object keys must not depend on a device-generated or Thai filename.
+  const path = `${user.id}/${crypto.randomUUID()}`
   const { error: uploadError } = await supabase.storage
     .from('payment-slips')
     .upload(path, slip, { contentType: slip.type })
-  if (uploadError) return NextResponse.json({ error: 'อัปโหลดสลิปไม่สำเร็จ' }, { status: 500 })
+  if (uploadError) {
+    console.error('Bank transfer slip upload failed', { message: uploadError.message })
+    return NextResponse.json({ error: 'อัปโหลดสลิปไม่สำเร็จ กรุณาลองอีกครั้ง หรือติดต่อผู้สอนทาง Instagram' }, { status: 500 })
+  }
 
   const { error: insertError } = await supabase.from('bank_transfer_requests').insert({
     user_id: user.id,
@@ -83,7 +91,10 @@ export async function POST(request: NextRequest) {
     slip_url: path,
     status: 'pending',
   })
-  if (insertError) return NextResponse.json({ error: 'บันทึกคำขอไม่สำเร็จ' }, { status: 500 })
+  if (insertError) {
+    console.error('Bank transfer request insert failed', { message: insertError.message })
+    return NextResponse.json({ error: 'บันทึกคำขอไม่สำเร็จ กรุณาลองอีกครั้ง หรือติดต่อผู้สอนทาง Instagram' }, { status: 500 })
+  }
 
   const courseName = bundleId ? BUNDLES[bundleId]?.name ?? bundleId : topicId?.split(',').map((topic) => COURSES[topic]?.name ?? topic).join(', ') ?? '-'
   await notifyNewBankTransfer({ amountThb, courseName, email: user.email })

@@ -24,6 +24,36 @@ type Props = {
   email: string
 }
 
+const MAX_SLIP_BYTES = 3_500_000
+
+async function prepareSlip(file: File): Promise<File> {
+  if (!file.type.startsWith('image/')) throw new Error('กรุณาเลือกไฟล์รูปภาพสลิป')
+  if (file.size <= MAX_SLIP_BYTES) return file
+
+  const url = URL.createObjectURL(file)
+  try {
+    const image = new window.Image()
+    image.src = url
+    await image.decode()
+    const scale = Math.min(1, 2000 / Math.max(image.naturalWidth, image.naturalHeight))
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale))
+    const context = canvas.getContext('2d')
+    if (!context) throw new Error('Cannot prepare image')
+    context.fillStyle = '#fff'
+    context.fillRect(0, 0, canvas.width, canvas.height)
+    context.drawImage(image, 0, 0, canvas.width, canvas.height)
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85))
+    if (!blob || blob.size > MAX_SLIP_BYTES) throw new Error('Cannot resize image')
+    return new File([blob], 'slip.jpg', { type: 'image/jpeg' })
+  } catch {
+    throw new Error('รูปมีขนาดใหญ่เกินไปและลดขนาดอัตโนมัติไม่ได้ กรุณาเลือกภาพไม่เกิน 3.5 MB หรือติดต่อผู้สอนทาง Instagram')
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}
+
 export default function CheckoutClient({ type, id, name, price, email }: Props) {
   const [paymentMethod, setPaymentMethod] = useState<'stripe' | 'bank'>('stripe')
   const [paymentGuide, setPaymentGuide] = useState<'qr' | 'bank'>('qr')
@@ -77,14 +107,14 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
       const form = new FormData()
       form.append('type', type)
       form.append('id', id)
-      form.append('slip', file)
+      form.append('slip', await prepareSlip(file))
       const response = await fetch('/api/payment/bank-transfer', { method: 'POST', body: form })
       const data = await response.json().catch(() => ({})) as { error?: string }
-      if (!response.ok) throw new Error(data.error ?? 'ส่งสลิปไม่สำเร็จ')
+      if (!response.ok) throw new Error(data.error ?? 'ส่งสลิปไม่สำเร็จ กรุณาลองอีกครั้ง หรือติดต่อผู้สอนทาง Instagram')
       clearCartItems()
       setBankSubmitted(true)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'ส่งสลิปไม่สำเร็จ กรุณาลองอีกครั้ง')
+      setError(err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'เชื่อมต่อไม่สำเร็จ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง หรือติดต่อผู้สอนทาง Instagram')
     } finally {
       setBankSubmitting(false)
     }
@@ -153,7 +183,7 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
           </button>
         </div>
 
-        {error && (
+        {error && paymentMethod === 'stripe' && (
           <div role="alert" aria-live="polite" className="mt-5 rounded-xl bg-destructive/10 p-4 text-sm leading-6 text-destructive">
             {error}
           </div>
@@ -254,7 +284,7 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
                   <span className="max-w-full text-sm text-muted-foreground [overflow-wrap:anywhere]">
                     {file ? file.name : 'เลือกรูปสลิปจากเครื่อง'}
                   </span>
-                  <span className="text-xs text-muted-foreground">รองรับไฟล์รูปภาพ</span>
+                  <span className="text-xs text-muted-foreground">รองรับไฟล์รูปภาพ · รูปขนาดใหญ่จะลดขนาดให้อัตโนมัติ</span>
                   <input
                     type="file"
                     accept="image/*"
@@ -268,6 +298,7 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
                 </label>
               </div>
 
+              {error && <p role="alert" className="rounded-xl bg-destructive/10 p-4 text-sm leading-6 text-destructive">{error}</p>}
               <button
                 type="button"
                 onClick={handleSubmitSlip}
@@ -277,6 +308,7 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
                 {bankSubmitting && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
                 {bankSubmitting ? 'กำลังส่งหลักฐาน…' : 'ส่งหลักฐานการโอน'}
               </button>
+              <p className="text-center text-sm text-muted-foreground">ส่งไม่ได้? <a className="font-medium text-primary underline" href="https://ig.me/m/j.3ra_" target="_blank" rel="noreferrer">ติดต่อผู้สอนทาง Instagram</a></p>
             </div>
           </section>
         )}
