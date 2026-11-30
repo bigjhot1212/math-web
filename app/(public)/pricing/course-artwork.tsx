@@ -10,6 +10,7 @@ type ArtworkConfig = {
 }
 
 const ARTWORKS: Record<string, ArtworkConfig> = {
+  'hunter-exam-quest': { background: 'var(--accent)', accent: '#FFE3A2', label: 'HUNTER EXAM QUEST', symbol: '✦', symbolSize: 92 },
   'foundation-high-school': { background: 'var(--accent)', accent: '#FFE3A2', label: 'MATH FOUNDATION', symbol: 'x + y', symbolSize: 64 },
   'a-level-math-1-intensive': { background: 'var(--accent)', accent: '#FFE3A2', label: 'A-LEVEL MATH 1', symbol: '∫₀¹', symbolSize: 82 },
   set: { background: 'var(--accent)', accent: '#FFE3A2', label: 'SET THEORY', symbol: '∪', symbolSize: 96 },

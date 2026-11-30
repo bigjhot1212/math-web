@@ -2,6 +2,11 @@ export type CourseOverview = { outcome: string; teaching: string; suitable: stri
 
 // Descriptions are based on the published curriculum and the owner's teaching format.
 export const COURSE_OVERVIEWS: Record<string, CourseOverview> = {
+  'hunter-exam-quest': {
+    outcome: 'ฝึกทำ Mock คณิต 1 รวม 6 ชุด และข้อสอบรวมบทอีก 15 ชุด เพื่อเช็กพื้นฐาน ฝึกจับเวลา และสังเกตจุดหลอก',
+    teaching: 'ทำข้อสอบจำลอง แล้วทบทวนวิธีคิดจากเฉลย PDF และวิดีโออธิบายครบทุกชุด',
+    suitable: 'เหมาะกับน้องที่เตรียมสอบ A-Level คณิตศาสตร์ 1 และอยากฝึกทำข้อสอบภายใต้เวลาจริง',
+  },
   'foundation-high-school': {
     outcome: 'ทบทวนการคำนวณ เศษส่วน เลขยกกำลัง ราก และพีชคณิต เพื่อเตรียมพื้นฐานก่อนเรียนคณิตศาสตร์ ม.ปลาย',
     teaching: 'เรียนวิดีโอย้อนหลัง อธิบายเนื้อหาและตัวอย่างโจทย์ เริ่มจากการดำเนินการแล้วต่อยอดไปสมการและอสมการ',

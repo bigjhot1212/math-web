@@ -7,8 +7,10 @@ import { COURSES, ZONE_LABELS, BUNDLES, type CourseZone } from '@/content/course
 import { COURSE_OVERVIEWS } from '@/content/course-overviews'
 import { getCart, addToCart, removeFromCart, onCartChange } from '@/lib/cart'
 import CourseArtwork from './course-artwork'
+import MockCourseCountdown from '@/app/components/mock-course-countdown'
 
 const ALL_COURSES = [
+  { id: 'hunter-exam-quest' },
   { id: 'foundation-high-school' },
   { id: 'a-level-math-1-intensive' },
   { id: 'set' },
@@ -63,6 +65,7 @@ function CourseCard({ id, index, owned, expired, loading, disabled, onBuy }: Cou
 
   return (
     <div
+      id={id}
       style={{ animationDelay: `${Math.min(index * 30, 300)}ms` }}
       className={`animate-fade-slide-in group relative rounded-lg border border-border bg-card overflow-hidden transition-all duration-300 ${available ? '' : ''}`}
     >
@@ -142,7 +145,7 @@ function CourseCard({ id, index, owned, expired, loading, disabled, onBuy }: Cou
 
         <div className="border-t border-border pt-3">
           {!available ? (
-            <p className="text-sm font-semibold text-muted-foreground">Coming Soon</p>
+            id === 'hunter-exam-quest' ? <div className="space-y-3"><p className="text-sm font-semibold text-primary">เปิดขาย 3 ธ.ค. 2569 · ฿500</p><div className="rounded-lg bg-[#123f34] p-3 text-[#fff6df]"><MockCourseCountdown /></div></div> : <p className="text-sm font-semibold text-muted-foreground">Coming Soon{course.price ? ` · ฿${course.price}` : ''}</p>
           ) : expired ? (
             <a href="https://ig.me/m/j.3ra_" target="_blank" rel="noopener noreferrer" className="block py-2 text-sm font-semibold text-primary underline underline-offset-4">สิทธิ์หมดอายุ · ติดต่อผู้สอน</a>
           ) : owned ? (
@@ -314,6 +317,8 @@ export default function PricingCards({ isLoggedIn, purchasedTopicIds, expiredTop
           if (zoneCourses.length === 0) return null
 
           const sorted = [...zoneCourses].sort((a, b) => {
+            if (a.id === 'hunter-exam-quest') return -1
+            if (b.id === 'hunter-exam-quest') return 1
             const aAvail = COURSES[a.id]?.status === 'available' ? 0 : 1
             const bAvail = COURSES[b.id]?.status === 'available' ? 0 : 1
             return aAvail - bAvail

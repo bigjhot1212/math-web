@@ -44,6 +44,32 @@ export const BUNDLES: Record<string, BundleConfig> = {
 }
 
 export const COURSES: Record<string, CourseConfig> = {
+  'hunter-exam-quest': {
+    name: 'Hunter Exam Quest — ภารกิจพิชิตข้อสอบ',
+    nameEn: 'Hunter Exam Quest',
+    desc: 'Mock คณิต 1 ทั้งหมด 6 ชุด พร้อมเฉลย PDF และวิดีโอ เปิดต้นเดือนธันวาคม',
+    status: 'coming_soon',
+    zone: 'special',
+    price: 500,
+    curriculum: [
+      {
+        title: 'Mock คณิต 1 รวม 6 ชุด',
+        items: [
+          'Mock หลัก 5 ชุด ยากกว่า A-Level เล็กน้อย ออกแบบให้ทำได้ในเวลาจริง',
+          'ฝึกสังเกตจุดหลอกทั้งในโจทย์และตัวเลือก',
+          'Mock วัดพื้นฐาน 1 ชุด สำหรับเช็กความเข้าใจแต่ละบท',
+          'เฉลยครบทุกชุด ทั้งไฟล์ PDF และวิดีโออธิบาย',
+        ],
+      },
+      {
+        title: 'ข้อสอบรวมบทเพิ่มเติม',
+        items: [
+          'ข้อสอบรวมบท 15 ชุด ชุดละ 30 ข้อ รวม 450 ข้อ',
+          'เลือกทำแยกเป็นชุดและจับเวลาได้',
+        ],
+      },
+    ],
+  },
   'foundation-high-school': {
     name: 'ปรับพื้นฐานสำหรับเรียนม.ปลาย',
     nameEn: 'High School Foundation',
