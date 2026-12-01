@@ -106,6 +106,20 @@ export const HUNTER_JOURNEY: readonly HunterJourneyStep[] = [
 
 const MONTHLY_EXAM_PATTERN = /^hunter-rank-(\d{4})-(0[1-9]|1[0-2])$/
 export const HUNTER_RANKING_RELEASE_AT = '2026-11-06T17:00:00.000Z'
+// Bangkok: close new starts at 00:00 on 2 Dec; next cycle starts 10 Dec.
+export const HUNTER_RANK_PAUSE_AT = '2026-12-01T17:00:00.000Z'
+export const HUNTER_RANK_NEXT_AT = '2026-12-09T17:00:00.000Z'
+
+export function isHunterRankStartWindowOpen(date = new Date()) {
+  const time = date.getTime()
+  return time >= Date.parse(HUNTER_RANKING_RELEASE_AT)
+    && (time < Date.parse(HUNTER_RANK_PAUSE_AT) || time >= Date.parse(HUNTER_RANK_NEXT_AT))
+}
+
+export function isHunterRankBetweenRounds(date = new Date()) {
+  const time = date.getTime()
+  return time >= Date.parse(HUNTER_RANK_PAUSE_AT) && time < Date.parse(HUNTER_RANK_NEXT_AT)
+}
 
 export function isHunterRankingReleased(date = new Date()) {
   // A local-only test mode lets us exercise the complete November flow before

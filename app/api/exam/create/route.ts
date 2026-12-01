@@ -5,7 +5,7 @@ import { Question } from '@/lib/types/question'
 import { originalPracticeQuestions } from '@/lib/content/original-practice'
 import { setChallengeQuestions } from '@/lib/content/set-challenge'
 import { getServerExamSet } from '@/lib/hunter-exam-set-server'
-import { getMonthlyRankExamType, isHunterRankingReleased, isMonthlyRankExamType } from '@/lib/hunter-ranking'
+import { getMonthlyRankExamType, isHunterRankingReleased, isHunterRankStartWindowOpen, isMonthlyRankExamType } from '@/lib/hunter-ranking'
 import { finalizeMonthlyRankExam, selectHunterRankQuestions } from '@/lib/hunter-rank-finalization'
 import { canAccessHunterRank } from '@/lib/hunter-rank-access'
 import fs from 'fs'
@@ -41,6 +41,9 @@ function loadAllQuestions(): Question[] {
 export async function POST(request: NextRequest) {
   try {
     const { examType } = await request.json()
+    if (typeof examType === 'string' && isMonthlyRankExamType(examType) && !isHunterRankStartWindowOpen()) {
+      return NextResponse.json({ error: 'ปิดรับการเริ่มสอบรอบนี้แล้ว รอบถัดไปวันที่ 10 ธันวาคม 2569' }, { status: 403 })
+    }
     const mockSet = typeof examType === 'string' ? await getServerExamSet(examType) : null
     const isBasicDiagnostic = examType === BASIC_DIAGNOSTIC_TYPE
     const parsed = mockSet || isBasicDiagnostic ? null : parseExamType(examType)
@@ -135,6 +138,9 @@ export async function POST(request: NextRequest) {
         .slice(0, Math.min(questionCount, pool.length || allQuestions.length))
 
     const startedAt = new Date().toISOString()
+    if (isMonthlyRankExamType(examType) && !isHunterRankStartWindowOpen(new Date(startedAt))) {
+      return NextResponse.json({ error: 'ปิดรับการเริ่มสอบรอบนี้แล้ว รอบถัดไปวันที่ 10 ธันวาคม 2569' }, { status: 403 })
+    }
     const writeClient = isMonthlyRankExamType(examType) ? createAdminClient() : supabase
     const { data, error } = await writeClient
       .from('exam_sessions')

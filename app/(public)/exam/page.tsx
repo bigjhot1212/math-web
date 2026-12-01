@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { getServerExamSet } from '@/lib/hunter-exam-set-server'
-import { getBangkokMonthKey, getMonthlyRankExamType, isHunterRankingReleased } from '@/lib/hunter-ranking'
+import { getBangkokMonthKey, getMonthlyRankExamType, isHunterRankingReleased, isHunterRankBetweenRounds, isHunterRankStartWindowOpen } from '@/lib/hunter-ranking'
 import { finalizeMonthlyRankExam, selectHunterRankQuestions } from '@/lib/hunter-rank-finalization'
 import ExamSelector from './exam-selector'
 import { canAccessHunterRank } from '@/lib/hunter-rank-access'
@@ -12,7 +12,8 @@ export default async function ExamPage() {
   let isPremium = false
   const monthlyRankExamType = getMonthlyRankExamType()
   // Keep the public entry closed while the feature is in admin-only review.
-  const monthlyRankReleased = isHunterRankingReleased() && canAccessHunterRank(user?.email)
+  const monthlyRankBetweenRounds = isHunterRankBetweenRounds()
+  const monthlyRankReleased = isHunterRankingReleased() && isHunterRankStartWindowOpen() && canAccessHunterRank(user?.email)
     && Boolean(await getServerExamSet(monthlyRankExamType))
   let monthlyRankCompleted = false
   let monthlyRankStarted = false
@@ -32,7 +33,7 @@ export default async function ExamPage() {
     isPremium = subscription?.status === 'active'
     monthlyRankStarted = Boolean(monthlySession)
     monthlyRankCompleted = Boolean(monthlySession?.submitted_at)
-    if (monthlyRankReleased && monthlySession && !monthlySession.submitted_at) {
+    if (isHunterRankingReleased() && canAccessHunterRank(user.email) && monthlySession && !monthlySession.submitted_at) {
       const monthlySet = (await getServerExamSet(monthlyRankExamType))?.questions ?? []
       let questions
       try {
@@ -71,6 +72,7 @@ export default async function ExamPage() {
     monthlyRankStarted={monthlyRankStarted}
     monthlyRankCompleted={monthlyRankCompleted}
     monthlyRankReleased={monthlyRankReleased}
+    monthlyRankBetweenRounds={monthlyRankBetweenRounds}
     monthlyRankRecoveryError={monthlyRankRecoveryError}
   />
 }

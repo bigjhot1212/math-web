@@ -3,13 +3,19 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ArrowRight, Trophy } from 'lucide-react'
-import { HUNTER_RANKING_RELEASE_AT } from '@/lib/hunter-ranking'
+import { HUNTER_RANKING_RELEASE_AT, HUNTER_RANK_NEXT_AT, isHunterRankBetweenRounds } from '@/lib/hunter-ranking'
 
 export default function RankOpeningBanner() {
   const [remaining, setRemaining] = useState<number | null>(null)
+  const [betweenRounds, setBetweenRounds] = useState(false)
 
   useEffect(() => {
-    const update = () => setRemaining(Math.max(0, Math.ceil((Date.parse(HUNTER_RANKING_RELEASE_AT) - Date.now()) / 1000)))
+    const update = () => {
+      const now = new Date()
+      const between = isHunterRankBetweenRounds(now)
+      setBetweenRounds(between)
+      setRemaining(Math.max(0, Math.ceil((Date.parse(between ? HUNTER_RANK_NEXT_AT : HUNTER_RANKING_RELEASE_AT) - now.getTime()) / 1000)))
+    }
     update()
     const timer = window.setInterval(update, 1000)
     return () => window.clearInterval(timer)
@@ -28,9 +34,9 @@ export default function RankOpeningBanner() {
         <div className="max-w-xl">
           <h2 className="flex items-center gap-3 font-heading text-xl font-semibold leading-snug text-[#fff6df] sm:text-2xl">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-[#e8c77f]/60 bg-[#39244e] text-[#ffdc8b]"><Trophy className="size-6" aria-hidden="true" /></span>
-            {remaining === 0 ? 'สนามสอบวัดแรงค์ฮันเตอร์' : 'เตรียมตัวสอบวัดแรงค์ฮันเตอร์'}
+            {betweenRounds ? 'ปิดรับสอบวัดแรงค์รอบนี้แล้ว' : remaining === 0 ? 'สนามสอบวัดแรงค์ฮันเตอร์' : 'เตรียมตัวสอบวัดแรงค์ฮันเตอร์'}
           </h2>
-          <p className="mt-2 text-sm leading-6 text-[#e2f0e8] sm:text-base">{remaining === 0 ? 'ดูรายละเอียดและสถานะการสอบประจำเดือนได้ที่นี่' : 'เปิดสนาม 7 พฤศจิกายน 2569 เวลา 00:00 น. · สอบได้เดือนละ 1 ครั้ง'}</p>
+          <p className="mt-2 text-sm leading-6 text-[#e2f0e8] sm:text-base">{betweenRounds ? 'รอบถัดไปวันที่ 10 ธันวาคม 2569 เวลา 00:00 น. เวลาไทย' : remaining === 0 ? 'ดูรายละเอียดและสถานะการสอบประจำเดือนได้ที่นี่' : 'เปิดสนาม 7 พฤศจิกายน 2569 เวลา 00:00 น. · สอบได้เดือนละ 1 ครั้ง'}</p>
         </div>
         <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
           {remaining !== null && remaining > 0 && units && (

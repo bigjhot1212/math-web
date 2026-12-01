@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { AlertTriangle, ArrowRight, BookOpenCheck, CalendarClock, Clock3, Gauge, Layers3, Lock, Trophy } from 'lucide-react'
-import { HUNTER_RANKING_RELEASE_AT } from '@/lib/hunter-ranking'
+import { HUNTER_RANK_NEXT_AT } from '@/lib/hunter-ranking'
 
 const BASIC_DIAGNOSTIC_TYPE = 'basic-diagnostic-v1'
 
@@ -16,7 +16,7 @@ function RankCountdown() {
   useEffect(() => {
     let refreshed = false
     const tick = () => {
-      const seconds = Math.max(0, Math.ceil((Date.parse(HUNTER_RANKING_RELEASE_AT) - Date.now()) / 1000))
+      const seconds = Math.max(0, Math.ceil((Date.parse(HUNTER_RANK_NEXT_AT) - Date.now()) / 1000))
       setRemaining(seconds)
       if (seconds === 0 && !refreshed) {
         refreshed = true
@@ -106,6 +106,7 @@ type Props = {
   monthlyRankStarted: boolean
   monthlyRankCompleted: boolean
   monthlyRankReleased: boolean
+  monthlyRankBetweenRounds: boolean
   monthlyRankRecoveryError: boolean
 }
 
@@ -117,6 +118,7 @@ export default function ExamSelector({
   monthlyRankStarted,
   monthlyRankCompleted,
   monthlyRankReleased,
+  monthlyRankBetweenRounds,
   monthlyRankRecoveryError,
 }: Props) {
   const router = useRouter()
@@ -169,7 +171,7 @@ export default function ExamSelector({
                 <Trophy className="h-6 w-6" aria-hidden="true" />
                 <p className="text-sm font-semibold">ข้อสอบจัดอันดับประจำเดือน · {monthlyRankLabel}</p>
               </div>
-              <h2 className="mt-4 font-heading text-2xl font-semibold text-foreground">{monthlyRankReleased ? 'วัดระดับเพื่อเปิดแรงค์ฮันเตอร์' : 'ระบบแรงค์เปิด 7 พฤศจิกายน'}</h2>
+              <h2 className="mt-4 font-heading text-2xl font-semibold text-foreground">{monthlyRankReleased ? 'วัดระดับเพื่อเปิดแรงค์ฮันเตอร์' : monthlyRankBetweenRounds ? 'ปิดรับสอบรอบนี้แล้ว' : 'กำลังเตรียมข้อสอบวัดแรงค์'}</h2>
               <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
                 ข้อสอบมาตรฐาน 30 ข้อเป็นคะแนนแรงค์ทางการของเดือนนี้ มีการหักคะแนนเมื่อตอบผิด และผลการฝึกจะไม่เพิ่มหรือลดแรงค์
               </p>
@@ -180,14 +182,14 @@ export default function ExamSelector({
               </div>
             </div>
             <div className="border-t border-border bg-cta/[0.06] p-7 md:border-l md:border-t-0 md:p-9">
-              {!monthlyRankReleased && <RankCountdown />}
+              {!monthlyRankReleased && monthlyRankBetweenRounds && <RankCountdown />}
               {!monthlyRankReleased ? (
                 <button
                   type="button"
                   disabled
                   className="inline-flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-cta/35 bg-cta/10 px-5 py-3 text-sm font-semibold text-cta"
                 >
-                  Coming Soon · 7 พฤศจิกายน
+                  {monthlyRankBetweenRounds ? 'รอบถัดไป 10 ธันวาคม' : 'กำลังเตรียมข้อสอบ'}
                 </button>
               ) : monthlyRankRecoveryError ? (
                 <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm leading-6 text-foreground" role="alert">
@@ -208,7 +210,7 @@ export default function ExamSelector({
                   {loading !== monthlyRankExamType && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
                 </button>
               )}
-              <p className="mt-4 text-xs leading-5 text-muted-foreground">{monthlyRankReleased ? 'เริ่มแล้วต้องทำต่อเนื่อง หากออกจากหน้าสอบ ระบบจะคิดคะแนนจากคำตอบที่ทำไว้ทันที' : 'เปิดให้เริ่มสอบพร้อมกันวันที่ 7 พฤศจิกายน 2569 เวลา 00:00 น.'}</p>
+              <p className="mt-4 text-xs leading-5 text-muted-foreground">{monthlyRankReleased ? 'เริ่มแล้วต้องทำต่อเนื่อง หากออกจากหน้าสอบ ระบบจะคิดคะแนนจากคำตอบที่ทำไว้ทันที' : monthlyRankBetweenRounds ? 'รอบถัดไปวันที่ 10 ธันวาคม 2569 เวลา 00:00 น. เวลาไทย' : 'รอติดตามประกาศเมื่อข้อสอบรอบใหม่พร้อม'}</p>
             </div>
           </div>
         </section>
