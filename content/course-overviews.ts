@@ -4,7 +4,7 @@ export type CourseOverview = { outcome: string; teaching: string; suitable: stri
 export const COURSE_OVERVIEWS: Record<string, CourseOverview> = {
   'hunter-exam-quest': {
     outcome: 'ฝึกทำ Mock คณิต 1 รวม 6 ชุด และข้อสอบรวมบทอีก 15 ชุด เพื่อเช็กพื้นฐาน ฝึกจับเวลา และสังเกตจุดหลอก',
-    teaching: 'ทำข้อสอบจำลอง แล้วทบทวนวิธีคิดจากเฉลย PDF และวิดีโออธิบายครบทุกชุด',
+    teaching: 'ข้อสอบ Mock ทยอยลงวันละ 1 ชุด พร้อมเฉลย PDF และคลิปวิดีโอเฉลยที่ทยอยลงต่อเนื่อง',
     suitable: 'เหมาะกับน้องที่เตรียมสอบ A-Level คณิตศาสตร์ 1 และอยากฝึกทำข้อสอบภายใต้เวลาจริง',
   },
   'foundation-high-school': {
