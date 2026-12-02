@@ -22,6 +22,8 @@ type Props = {
   name: string
   price: number
   email: string
+  includesMock: boolean
+  initialDiscount: { discount: number; reason: string | null }
 }
 
 const MAX_SLIP_BYTES = 3_500_000
@@ -54,7 +56,7 @@ async function prepareSlip(file: File): Promise<File> {
   }
 }
 
-export default function CheckoutClient({ type, id, name, price, email }: Props) {
+export default function CheckoutClient({ type, id, name, price, email, includesMock, initialDiscount }: Props) {
   const [paymentMethod, setPaymentMethod] = useState<'stripe' | 'bank'>('stripe')
   const [paymentGuide, setPaymentGuide] = useState<'qr' | 'bank'>('qr')
   const [file, setFile] = useState<File | null>(null)
@@ -62,6 +64,25 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
   const [bankSubmitting, setBankSubmitting] = useState(false)
   const [bankSubmitted, setBankSubmitted] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [code, setCode] = useState('')
+  const [appliedCode, setAppliedCode] = useState('')
+  const [discount, setDiscount] = useState(initialDiscount)
+  const [checkingCode, setCheckingCode] = useState(false)
+  const total = price - discount.discount
+
+  async function applyCode() {
+    setCheckingCode(true)
+    setError(null)
+    try {
+      const response = await fetch('/api/payment/mock-discount', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type, id, code }) })
+      const data = await response.json() as { discount?: number; reason?: string | null; error?: string }
+      if (!response.ok || typeof data.discount !== 'number') throw new Error(data.error ?? 'ตรวจสอบโค้ดไม่สำเร็จ')
+      setDiscount({ discount: data.discount, reason: data.reason ?? null })
+      setAppliedCode(code.trim())
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ตรวจสอบโค้ดไม่สำเร็จ')
+    } finally { setCheckingCode(false) }
+  }
 
   function selectPaymentMethod(method: 'stripe' | 'bank') {
     setPaymentMethod(method)
@@ -81,7 +102,7 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
       const response = await fetch('/api/payment/stripe-checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ type, id }),
+        body: JSON.stringify({ type, id, code: appliedCode, expectedAmount: total }),
       })
       const data = await response.json().catch(() => ({})) as { url?: string; error?: string }
       if (!response.ok || !data.url) {
@@ -107,6 +128,8 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
       const form = new FormData()
       form.append('type', type)
       form.append('id', id)
+      form.append('code', appliedCode)
+      form.append('expectedAmount', String(total))
       form.append('slip', await prepareSlip(file))
       const response = await fetch('/api/payment/bank-transfer', { method: 'POST', body: form })
       const data = await response.json().catch(() => ({})) as { error?: string }
@@ -147,12 +170,21 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
               <dt className="shrink-0 text-sm text-muted-foreground">อีเมล</dt>
               <dd className="min-w-0 text-right text-sm font-medium text-foreground [overflow-wrap:anywhere]">{email}</dd>
             </div>
+            {discount.discount > 0 && <div className="flex items-start justify-between gap-5"><dt className="text-sm text-muted-foreground">{discount.reason}</dt><dd className="text-sm font-semibold text-primary">−฿{discount.discount}</dd></div>}
             <div className="flex items-end justify-between gap-5 border-t border-border pt-4">
               <dt className="text-sm text-muted-foreground">ยอดชำระ</dt>
-              <dd className="font-heading text-2xl font-bold tabular-nums text-cta">฿{price.toLocaleString('th-TH')}</dd>
+              <dd className="font-heading text-2xl font-bold tabular-nums text-cta">฿{total.toLocaleString('th-TH')}</dd>
             </div>
           </dl>
         </section>
+
+        {includesMock && <section className="mb-6 rounded-2xl bg-card p-5" aria-label="โค้ดส่วนลด">
+          <label htmlFor="discount-code" className="text-sm font-semibold text-foreground">มีโค้ดส่วนลด?</label>
+          <div className="mt-2 flex gap-2"><input id="discount-code" value={code} onChange={event => setCode(event.target.value)} maxLength={64} autoCapitalize="characters" placeholder="กรอกโค้ด" className="min-w-0 flex-1 rounded-lg border border-border bg-background px-3 py-2 text-foreground" /><button type="button" disabled={checkingCode || stripeSubmitting || bankSubmitting} onClick={applyCode} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-primary disabled:opacity-50">{checkingCode ? 'กำลังตรวจ...' : 'ใช้โค้ด'}</button></div>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">ระบบเลือกส่วนลดที่คุ้มที่สุด ไม่ใช้ส่วนลดซ้อนกัน</p>
+          {appliedCode && <p className="mt-2 text-xs text-primary">ใช้โค้ด {appliedCode.toUpperCase()} แล้ว</p>}
+          {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
+        </section>}
 
         <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="วิธีชำระเงิน">
           <button
@@ -205,11 +237,11 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
             <button
               type="button"
               onClick={handleStripeCheckout}
-              disabled={stripeSubmitting}
+              disabled={stripeSubmitting || checkingCode}
               className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-cta px-5 text-base font-semibold text-cta-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cta disabled:cursor-wait disabled:opacity-60"
             >
               {stripeSubmitting ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <LockKeyhole className="h-5 w-5" aria-hidden="true" />}
-              {stripeSubmitting ? 'กำลังเปิด Stripe…' : `ชำระ ฿${price.toLocaleString('th-TH')}`}
+              {stripeSubmitting ? 'กำลังเปิด Stripe…' : `ชำระ ฿${total.toLocaleString('th-TH')}`}
             </button>
             <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">เว็บนี้ไม่เห็นหรือจัดเก็บข้อมูลบัตรของคุณ</p>
           </section>
@@ -302,7 +334,7 @@ export default function CheckoutClient({ type, id, name, price, email }: Props) 
               <button
                 type="button"
                 onClick={handleSubmitSlip}
-                disabled={bankSubmitting}
+                disabled={bankSubmitting || checkingCode}
                 className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 text-base font-semibold text-primary-foreground transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-wait disabled:opacity-60"
               >
                 {bankSubmitting && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}

@@ -9,6 +9,7 @@ const CLASSROOM_JOIN_CODES: Record<string, string> = {
 }
 
 export function getClassroomJoinCode(topicId: string) {
+  if (topicId === 'hunter-exam-quest') return process.env.MOCK_CLASSROOM_JOIN_CODE?.trim() || null
   return CLASSROOM_JOIN_CODES[topicId] ?? null
 }
 

@@ -1,7 +1,9 @@
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { COURSES, BUNDLES } from '@/content/course-videos'
+import { COURSES, BUNDLES, isCourseAvailable } from '@/content/course-videos'
 import CheckoutClient from './checkout-client'
+import { getMockDiscount } from '@/lib/mock-discount-server'
+import { MOCK_COURSE_ID } from '@/lib/mock-discount'
 
 type SearchParams = Promise<{ type?: string; id?: string; ids?: string }>
 
@@ -21,7 +23,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
   if (type === 'topic') {
     if (!id) notFound()
     const course = COURSES[id]
-    if (!course || course.status !== 'available') notFound()
+    if (!course || !isCourseAvailable(id)) notFound()
 
     const { data: owned } = await supabase
       .from('topic_purchases')
@@ -50,7 +52,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
     price = bundle.price
     checkoutId = id
   } else {
-    const requestedIds = (ids ?? '').split(',').filter(Boolean)
+    const requestedIds = [...new Set((ids ?? '').split(',').filter(Boolean))]
     if (requestedIds.length === 0) redirect('/cart')
 
     const { data: ownedRows } = await supabase
@@ -62,7 +64,7 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
 
     const payableIds = requestedIds.filter((tid) => {
       const course = COURSES[tid]
-      return course && course.status === 'available' && !ownedIds.has(tid)
+      return course && isCourseAvailable(tid) && !ownedIds.has(tid)
     })
     if (payableIds.length === 0) redirect('/cart')
 
@@ -71,6 +73,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
     checkoutId = payableIds.join(',')
   }
 
+  const includesMock = type !== 'bundle' && checkoutId.split(',').includes(MOCK_COURSE_ID)
+  const initialDiscount = includesMock ? await getMockDiscount(supabase, user.id, checkoutId.split(','), '') : { discount: 0, reason: null }
   return (
     <CheckoutClient
       type={type}
@@ -78,6 +82,8 @@ export default async function CheckoutPage({ searchParams }: { searchParams: Sea
       name={name}
       price={price}
       email={user.email ?? ''}
+      includesMock={includesMock}
+      initialDiscount={initialDiscount}
     />
   )
 }

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { COURSES, BUNDLES } from '@/content/course-videos'
+import { COURSES, BUNDLES, isCourseAvailable } from '@/content/course-videos'
 import { getRequestOrigin } from '@/lib/app-url'
 import { getStripe } from '@/lib/stripe'
 import { createClient } from '@/lib/supabase/server'
+import { getMockDiscount } from '@/lib/mock-discount-server'
+import { MOCK_COURSE_ID } from '@/lib/mock-discount'
 
 type CheckoutType = 'topic' | 'bundle' | 'cart'
 
@@ -24,7 +26,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'กรุณาเข้าสู่ระบบก่อนชำระเงิน' }, { status: 401 })
     }
 
-    const body = await request.json().catch(() => null) as { type?: CheckoutType; id?: string } | null
+    const body = await request.json().catch(() => null) as { type?: CheckoutType; id?: string; code?: string; expectedAmount?: number } | null
     const type = body?.type
     const id = body?.id?.trim()
     if (!id || (type !== 'topic' && type !== 'bundle' && type !== 'cart')) {
@@ -36,7 +38,7 @@ export async function POST(request: NextRequest) {
 
     if (type === 'topic') {
       const course = COURSES[id]
-      if (!course || course.status !== 'available') {
+      if (!course || !isCourseAvailable(id)) {
         return NextResponse.json({ error: 'คอร์สนี้ยังไม่เปิดขาย' }, { status: 400 })
       }
       items = [{ id, name: course.name, price: course.price ?? 390 }]
@@ -58,7 +60,7 @@ export async function POST(request: NextRequest) {
       }
       items = requestedIds.flatMap((topicId) => {
         const course = COURSES[topicId]
-        return course?.status === 'available'
+        return course && isCourseAvailable(topicId)
           ? [{ id: topicId, name: course.name, price: course.price ?? 390 }]
           : []
       })
@@ -83,6 +85,17 @@ export async function POST(request: NextRequest) {
     items = items.filter((item) => !ownedIds.has(item.id))
     if (items.length === 0) {
       return NextResponse.json({ error: 'คุณมีคอร์สเหล่านี้แล้ว' }, { status: 409 })
+    }
+
+    let discount: number
+    try {
+      discount = (await getMockDiscount(supabase, user.id, items.map(item => item.id), typeof body?.code === 'string' ? body.code : '')).discount
+    } catch (error) {
+      return NextResponse.json({ error: error instanceof Error ? error.message : 'ตรวจสอบส่วนลดไม่สำเร็จ' }, { status: 400 })
+    }
+    items = items.map(item => item.id === MOCK_COURSE_ID ? { ...item, price: item.price - discount } : item)
+    if (items.some(item => item.id === MOCK_COURSE_ID) && body?.expectedAmount !== items.reduce((sum, item) => sum + item.price, 0)) {
+      return NextResponse.json({ error: 'ยอดชำระเปลี่ยนแปลง กรุณารีเฟรชหน้าเพื่อตรวจสอบยอดอีกครั้ง' }, { status: 409 })
     }
 
     const stripe = getStripe()
@@ -117,6 +130,7 @@ export async function POST(request: NextRequest) {
         supabase_user_id: user.id,
         topic_ids: items.map((item) => item.id).join(','),
         bundle_id: bundleId,
+        mock_price_thb: items.find(item => item.id === MOCK_COURSE_ID)?.price.toString() ?? '',
       },
       payment_intent_data: {
         metadata: {

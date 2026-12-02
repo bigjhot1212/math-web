@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation'
 import { ArrowLeft, Clapperboard, ExternalLink, BookOpen } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
-import { COURSES } from '@/content/course-videos'
+import { COURSES, isCourseAvailable } from '@/content/course-videos'
 import { getClassroomJoinCode, getClassroomUrl } from '@/lib/classroom-links'
 import { isAdminEmail } from '@/lib/payment-config'
 import { purchaseEntitlement } from '@/lib/course-expiry'
@@ -9,7 +9,7 @@ import { purchaseEntitlement } from '@/lib/course-expiry'
 export default async function CoursePage({ params }: { params: Promise<{ topicId: string }> }) {
   const { topicId } = await params
   const course = COURSES[topicId]
-  if (!course || course.status === 'coming_soon') notFound()
+  if (!course) notFound()
   const classroomUrl = getClassroomUrl(topicId, course.classroomId)
   const classroomCode = getClassroomJoinCode(topicId)
 
@@ -17,12 +17,17 @@ export default async function CoursePage({ params }: { params: Promise<{ topicId
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect(`/login?next=/course/${topicId}`)
 
+  // Unpublished courses are visible only to an administrator for review.
+  const admin = isAdminEmail(user.email)
+  if (!isCourseAvailable(topicId) && !admin) notFound()
+  const videoId = course.videoId
+
   const [{ data: sub }, { data: purchase }] = await Promise.all([
     supabase.from('subscriptions').select('status').eq('user_id', user.id).single(),
     supabase.from('topic_purchases').select('id, purchased_at, payment_method').eq('user_id', user.id).eq('topic_id', topicId).maybeSingle(),
   ])
 
-  if (!isAdminEmail(user.email) && sub?.status !== 'active' && (!purchase || !purchaseEntitlement(purchase).active)) redirect('/courses')
+  if (!admin && sub?.status !== 'active' && (!purchase || !purchaseEntitlement(purchase).active)) redirect('/courses')
 
   return (
     <main className="min-h-screen bg-background p-6 md:p-10">
@@ -43,11 +48,12 @@ export default async function CoursePage({ params }: { params: Promise<{ topicId
           <p className="text-sm text-muted-foreground">{course.nameEn} · {course.desc}</p>
         </div>
 
-        {course.videoId ? (
+        {videoId ? (
           <div className="rounded-lg overflow-hidden border border-border aspect-video ">
             <iframe
-              src={`https://www.youtube.com/embed/${course.videoId}`}
+              src={`https://www.youtube.com/embed/${videoId}`}
               title={course.name}
+              referrerPolicy="strict-origin-when-cross-origin"
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
               allowFullScreen
               className="w-full h-full"

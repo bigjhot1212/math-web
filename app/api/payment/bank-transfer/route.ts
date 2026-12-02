@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
-import { COURSES, BUNDLES } from '@/content/course-videos'
+import { COURSES, BUNDLES, isCourseAvailable } from '@/content/course-videos'
 import { notifyNewBankTransfer } from '@/lib/admin-notifications'
+import { getMockDiscount } from '@/lib/mock-discount-server'
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient()
@@ -12,6 +13,8 @@ export async function POST(request: NextRequest) {
   const type = form.get('type')
   const id = form.get('id')
   const slip = form.get('slip')
+  const code = form.get('code')
+  const expectedAmount = form.get('expectedAmount')
 
   if ((type !== 'topic' && type !== 'bundle' && type !== 'cart') || typeof id !== 'string' || !(slip instanceof File)) {
     return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
@@ -23,7 +26,7 @@ export async function POST(request: NextRequest) {
 
   if (type === 'topic') {
     const course = COURSES[id]
-    if (!course || course.status !== 'available') return NextResponse.json({ error: 'Invalid topic' }, { status: 400 })
+    if (!course || !isCourseAvailable(id)) return NextResponse.json({ error: 'Invalid topic' }, { status: 400 })
 
     const { data: existing } = await supabase
       .from('topic_purchases')
@@ -51,7 +54,7 @@ export async function POST(request: NextRequest) {
     amountThb = bundle.price
     bundleId = id
   } else {
-    const requestedIds = id.split(',').filter(Boolean)
+    const requestedIds = [...new Set(id.split(',').filter(Boolean))]
     if (requestedIds.length === 0) return NextResponse.json({ error: 'Invalid cart' }, { status: 400 })
 
     const { data: existing } = await supabase
@@ -61,11 +64,19 @@ export async function POST(request: NextRequest) {
       .in('topic_id', requestedIds)
     const ownedIds = new Set(existing?.map((r) => r.topic_id) ?? [])
 
-    const validIds = requestedIds.filter((tid) => COURSES[tid]?.status === 'available' && !ownedIds.has(tid))
+    const validIds = requestedIds.filter((tid) => isCourseAvailable(tid) && !ownedIds.has(tid))
     if (validIds.length === 0) return NextResponse.json({ error: 'ไม่มีคอร์สที่สามารถซื้อได้ในตะกร้า' }, { status: 400 })
 
     amountThb = validIds.reduce((sum, tid) => sum + (COURSES[tid].price ?? 390), 0)
     topicId = validIds.join(',')
+  }
+
+  try {
+    const discount = await getMockDiscount(supabase, user.id, topicId?.split(',') ?? [], typeof code === 'string' ? code : '')
+    amountThb -= discount.discount
+    if (topicId?.split(',').includes('hunter-exam-quest') && Number(expectedAmount) !== amountThb) return NextResponse.json({ error: 'ยอดชำระเปลี่ยนแปลง กรุณารีเฟรชหน้าและตรวจยอดก่อนโอนอีกครั้ง' }, { status: 409 })
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : 'ตรวจสอบส่วนลดไม่สำเร็จ' }, { status: 400 })
   }
 
   if (!slip.type.startsWith('image/') || slip.size === 0 || slip.size > 3_500_000) {

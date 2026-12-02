@@ -50,6 +50,7 @@ export const COURSES: Record<string, CourseConfig> = {
     desc: 'Mock คณิต 1 ทั้งหมด 6 ชุด พร้อมเฉลย PDF และวิดีโอ เปิดต้นเดือนธันวาคม',
     status: 'coming_soon',
     zone: 'special',
+    classroomId: 'ODkzOTIyMTUwOTc3',
     price: 500,
     curriculum: [
       {
@@ -239,4 +240,11 @@ export const COURSES: Record<string, CourseConfig> = {
       },
     ],
   },
+}
+
+export const MOCK_COURSE_OPENS_AT = Date.parse('2026-12-02T23:58:00+07:00')
+
+export function isCourseAvailable(id: string, now = Date.now()): boolean {
+  const course = COURSES[id]
+  return !!course && (course.status === 'available' || (id === 'hunter-exam-quest' && now >= MOCK_COURSE_OPENS_AT))
 }

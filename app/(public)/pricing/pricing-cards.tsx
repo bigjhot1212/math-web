@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { PlayCircle, Loader2, Lock, CheckCircle2, Sparkles, ChevronDown, BookOpen, ShoppingCart, Check, MessageCircle } from 'lucide-react'
-import { COURSES, ZONE_LABELS, BUNDLES, type CourseZone } from '@/content/course-videos'
+import { COURSES, ZONE_LABELS, BUNDLES, isCourseAvailable, MOCK_COURSE_OPENS_AT, type CourseZone } from '@/content/course-videos'
 import { COURSE_OVERVIEWS } from '@/content/course-overviews'
 import { getCart, addToCart, removeFromCart, onCartChange } from '@/lib/cart'
 import CourseArtwork from './course-artwork'
@@ -46,7 +46,14 @@ type CourseCardProps = {
 function CourseCard({ id, index, owned, expired, loading, disabled, onBuy }: CourseCardProps) {
   const course = COURSES[id]
   const overview = COURSE_OVERVIEWS[id]
-  const available = course.status === 'available'
+  const [saleStarted, setSaleStarted] = useState(false)
+  useEffect(() => {
+    const update = () => setSaleStarted(Date.now() >= MOCK_COURSE_OPENS_AT)
+    update()
+    const timer = window.setInterval(update, 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+  const available = isCourseAvailable(id, saleStarted ? MOCK_COURSE_OPENS_AT : 0)
   const isSpecial = course.zone === 'special'
   const [showCurriculum, setShowCurriculum] = useState(false)
   const totalLessons = course.curriculum?.reduce((sum, s) => sum + s.items.length, 0) ?? 0
@@ -145,7 +152,7 @@ function CourseCard({ id, index, owned, expired, loading, disabled, onBuy }: Cou
 
         <div className="border-t border-border pt-3">
           {!available ? (
-            id === 'hunter-exam-quest' ? <div className="space-y-3"><p className="text-sm font-semibold text-primary">เปิดขาย 3 ธ.ค. 2569 · ฿500</p><div className="rounded-lg bg-[#123f34] p-3 text-[#fff6df]"><MockCourseCountdown /></div></div> : <p className="text-sm font-semibold text-muted-foreground">Coming Soon{course.price ? ` · ฿${course.price}` : ''}</p>
+            id === 'hunter-exam-quest' ? <div className="space-y-3"><p className="text-sm font-semibold text-primary">เปิดขาย 2 ธ.ค. 2569 เวลา 23:58 น. · ฿500</p><div className="rounded-lg bg-[#123f34] p-3 text-[#fff6df]"><MockCourseCountdown /></div></div> : <p className="text-sm font-semibold text-muted-foreground">Coming Soon{course.price ? ` · ฿${course.price}` : ''}</p>
           ) : expired ? (
             <a href="https://ig.me/m/j.3ra_" target="_blank" rel="noopener noreferrer" className="block py-2 text-sm font-semibold text-primary underline underline-offset-4">สิทธิ์หมดอายุ · ติดต่อผู้สอน</a>
           ) : owned ? (

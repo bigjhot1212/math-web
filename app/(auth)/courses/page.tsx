@@ -7,7 +7,7 @@ import { getClassroomUrl } from '@/lib/classroom-links'
 import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail } from '@/lib/payment-config'
 import { purchaseEntitlement } from '@/lib/course-expiry'
-import { BUNDLES, COURSES } from '@/content/course-videos'
+import { BUNDLES, COURSES, isCourseAvailable } from '@/content/course-videos'
 
 type PurchaseRow = {
   topic_id: string
@@ -56,16 +56,16 @@ export default async function CoursesPage() {
   const purchases = (purchaseRows ?? []) as PurchaseRow[]
   const purchasedById = new Map(purchases.map((purchase) => [purchase.topic_id, purchase]))
   const unrestricted = isAdminEmail(user.email) || subscription?.status === 'active'
-  const expiredCourses = unrestricted ? [] : purchases.filter(purchase => !purchaseEntitlement(purchase).active && COURSES[purchase.topic_id]?.status === 'available')
+  const expiredCourses = unrestricted ? [] : purchases.filter(purchase => !purchaseEntitlement(purchase).active && isCourseAvailable(purchase.topic_id))
   const ownedIds = isAdminEmail(user.email) || subscription?.status === 'active'
-    ? Object.keys(COURSES).filter((id) => COURSES[id].status === 'available')
+    ? Object.keys(COURSES).filter((id) => isCourseAvailable(id))
     : purchases.filter(purchase => purchaseEntitlement(purchase).active).map((purchase) => purchase.topic_id)
   const ownedCourses = ownedIds
-    .filter((id) => COURSES[id]?.status === 'available')
+    .filter((id) => isCourseAvailable(id))
     .map((id) => ({ id, course: COURSES[id], purchase: purchasedById.get(id) }))
   const pending = (pendingRows ?? []) as PendingTransferRow[]
   const pendingIds = [...new Set(pending.flatMap(pendingCourseIds))]
-    .filter((id) => COURSES[id]?.status === 'available' && !ownedIds.includes(id))
+    .filter((id) => isCourseAvailable(id) && !ownedIds.includes(id))
 
   return (
     <main className="min-h-screen bg-background px-4 py-8 sm:px-6 md:py-12">

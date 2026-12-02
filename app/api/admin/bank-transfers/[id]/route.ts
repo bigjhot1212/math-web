@@ -4,6 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdminEmail } from '@/lib/payment-config'
 import { inviteStudentToClassroom } from '@/lib/google-classroom'
 import { COURSES, BUNDLES } from '@/content/course-videos'
+import { MOCK_COURSE_ID } from '@/lib/mock-discount'
 
 export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient()
@@ -35,12 +36,14 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   // Bundles are sold at a discount, so split the paid amount evenly across topics;
   // cart purchases are each topic's own listed price, not a discount split.
   const perTopicPrice = isBundle && topicIds.length > 0 ? Math.round(reqRow.amount_thb / topicIds.length) : null
+  const otherTotal = topicIds.filter(topicId => topicId !== MOCK_COURSE_ID).reduce((sum, topicId) => sum + (COURSES[topicId]?.price ?? 390), 0)
+  const mockPrice = topicIds.includes(MOCK_COURSE_ID) ? reqRow.amount_thb - otherTotal : null
 
   for (const topicId of topicIds) {
     await admin.from('topic_purchases').upsert({
       user_id: reqRow.user_id,
       topic_id: topicId,
-      price_thb: perTopicPrice ?? (COURSES[topicId]?.price ?? 390),
+      price_thb: perTopicPrice ?? (topicId === MOCK_COURSE_ID && mockPrice !== null && [350, 450, 500].includes(mockPrice) ? mockPrice : (COURSES[topicId]?.price ?? 390)),
       payment_method: 'bank_transfer',
     }, { onConflict: 'user_id,topic_id' })
 

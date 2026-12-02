@@ -2,6 +2,7 @@ import type Stripe from 'stripe'
 import { COURSES } from '@/content/course-videos'
 import { inviteStudentToClassroom } from '@/lib/google-classroom'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { MOCK_COURSE_ID } from '@/lib/mock-discount'
 
 export async function grantPaidCourses(session: Stripe.Checkout.Session) {
   if (session.payment_status !== 'paid') return false
@@ -35,7 +36,7 @@ export async function grantPaidCourses(session: Stripe.Checkout.Session) {
     const { error: purchaseError } = await admin.from('topic_purchases').upsert({
       user_id: userId,
       topic_id: topicId,
-      price_thb: bundlePrice ?? (COURSES[topicId]?.price ?? 390),
+      price_thb: bundlePrice ?? (topicId === MOCK_COURSE_ID && ['350', '450', '500'].includes(session.metadata?.mock_price_thb ?? '') ? Number(session.metadata?.mock_price_thb) : (COURSES[topicId]?.price ?? 390)),
       payment_method: 'stripe',
     }, { onConflict: 'user_id,topic_id' })
     if (purchaseError) throw purchaseError
