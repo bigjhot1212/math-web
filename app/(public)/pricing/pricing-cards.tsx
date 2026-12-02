@@ -106,7 +106,7 @@ function CourseCard({ id, index, owned, expired, loading, disabled, onBuy }: Cou
         </p>
         <h3 className={`${isSpecial ? 'text-lg' : 'text-sm'} font-heading font-semibold text-foreground mb-1 ${isSpecial ? '' : ''}`}>{course.name}</h3>
         <p className={`text-xs text-muted-foreground mb-3 ${isSpecial ? 'line-clamp-3' : 'line-clamp-2'}`}>{course.nameEn} · {course.desc}</p>
-        {id === 'hunter-exam-quest' && <p className="mb-3 rounded-lg bg-primary/10 px-3 py-2 text-sm font-semibold leading-6 text-foreground">ข้อสอบ Mock ทยอยลงวันละ 1 ชุด และคลิปเฉลยทยอยลงต่อเนื่อง</p>}
+        {id === 'hunter-exam-quest' && <p className="mb-3 rounded-lg bg-primary/10 px-3 py-2 text-sm font-semibold leading-6 text-foreground">ข้อสอบ Mock ทยอยลงวันละ 1 ชุด คลิปเฉลยเริ่มทยอยลงหลังปล่อย Mock หลักครบ 5 ชุด</p>}
 
         {(overview || (course.curriculum && course.curriculum.length > 0)) && (
           <div className="mb-3">
