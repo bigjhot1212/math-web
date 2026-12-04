@@ -57,7 +57,7 @@ async function prepareSlip(file: File): Promise<File> {
 }
 
 export default function CheckoutClient({ type, id, name, price, email, includesMock, initialDiscount }: Props) {
-  const [paymentMethod, setPaymentMethod] = useState<'stripe' | 'bank'>('stripe')
+  const [paymentMethod, setPaymentMethod] = useState<'stripe' | 'bank'>('bank')
   const [paymentGuide, setPaymentGuide] = useState<'qr' | 'bank'>('qr')
   const [file, setFile] = useState<File | null>(null)
   const [stripeSubmitting, setStripeSubmitting] = useState(false)
@@ -156,7 +156,7 @@ export default function CheckoutClient({ type, id, name, price, email, includesM
 
         <h1 className="font-heading text-3xl font-bold tracking-[-0.025em] text-foreground">เลือกวิธีชำระเงิน</h1>
         <p className="mt-2 text-base leading-7 text-muted-foreground">
-          ชำระผ่าน Stripe เพื่อเปิดคอร์สอัตโนมัติ หรือโอนธนาคารและแนบสลิปให้ทีมงานตรวจ
+          โอนเงินและแนบสลิปให้ทีมงานตรวจ หรือเลือกชำระผ่านบัตรหรือ PromptPay เพื่อเปิดคอร์สอัตโนมัติ
         </p>
         <p className="mt-3 text-sm leading-6 text-foreground">สิทธิ์ที่เปิดตั้งแต่ 15 พ.ย. 2569 เวลาไทย เรียนบนเว็บได้ 1 ปีนับจากเปิดสิทธิ์ ส่วนสิทธิ์ที่เปิดก่อนหน้านั้นยังไม่มีกำหนดหมดอายุ</p>
 
@@ -186,34 +186,19 @@ export default function CheckoutClient({ type, id, name, price, email, includesM
           {error && <p role="alert" className="mt-2 text-sm text-destructive">{error}</p>}
         </section>}
 
-        <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="วิธีชำระเงิน">
-          <button
-            type="button"
-            role="radio"
-            aria-checked={paymentMethod === 'stripe'}
-            onClick={() => selectPaymentMethod('stripe')}
-            className={`rounded-2xl p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${paymentMethod === 'stripe' ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted'}`}
-          >
-            <CreditCard className="mb-4 h-6 w-6" aria-hidden="true" />
-            <span className="block font-heading text-lg font-semibold">ชำระทันที</span>
-            <span className={`mt-1 block text-sm leading-6 ${paymentMethod === 'stripe' ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
-              บัตรหรือ PromptPay · เปิดสิทธิ์อัตโนมัติ
-            </span>
-          </button>
-          <button
-            type="button"
-            role="radio"
-            aria-checked={paymentMethod === 'bank'}
-            onClick={() => selectPaymentMethod('bank')}
-            className={`rounded-2xl p-5 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${paymentMethod === 'bank' ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted'}`}
-          >
-            <Landmark className="mb-4 h-6 w-6" aria-hidden="true" />
-            <span className="block font-heading text-lg font-semibold">โอนธนาคาร</span>
-            <span className={`mt-1 block text-sm leading-6 ${paymentMethod === 'bank' ? 'text-primary-foreground/80' : 'text-muted-foreground'}`}>
-              แนบสลิป · ตรวจภายใน 24 ชั่วโมง
-            </span>
-          </button>
-        </div>
+        <fieldset className="space-y-3">
+          <legend className="mb-3 font-heading text-lg font-semibold text-foreground">เลือกช่องทางชำระเงิน</legend>
+          <label className={`flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary ${paymentMethod === 'bank' ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-muted'}`}>
+            <input type="radio" name="payment-method" value="bank" checked={paymentMethod === 'bank'} onChange={() => selectPaymentMethod('bank')} className="mt-1 h-4 w-4 shrink-0 accent-primary" />
+            <Landmark className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0 flex-1"><span className="block font-heading text-base font-semibold text-foreground">โอนธนาคาร</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">สแกน QR หรือโอนด้วยเลขบัญชี แล้วแนบสลิป · ทีมงานตรวจภายใน 24 ชั่วโมง</span></span>
+          </label>
+          <label className={`flex cursor-pointer items-start gap-4 rounded-xl border p-4 transition-colors focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-primary ${paymentMethod === 'stripe' ? 'border-primary bg-primary/5' : 'border-border bg-card hover:bg-muted'}`}>
+            <input type="radio" name="payment-method" value="stripe" checked={paymentMethod === 'stripe'} onChange={() => selectPaymentMethod('stripe')} className="mt-1 h-4 w-4 shrink-0 accent-primary" />
+            <CreditCard className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <span className="min-w-0 flex-1"><span className="block font-heading text-base font-semibold text-foreground">บัตรหรือ PromptPay ผ่าน Stripe</span><span className="mt-1 block text-sm leading-6 text-muted-foreground">เปิดสิทธิ์อัตโนมัติเมื่อ Stripe ยืนยันยอดสำเร็จ</span></span>
+          </label>
+        </fieldset>
 
         {error && paymentMethod === 'stripe' && (
           <div role="alert" aria-live="polite" className="mt-5 rounded-xl bg-destructive/10 p-4 text-sm leading-6 text-destructive">
