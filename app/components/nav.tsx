@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { isAdminEmail } from '@/lib/payment-config'
+import { isSalesOwner } from '@/lib/sales-access'
 import AppShell from './app-shell'
 
 export default async function Nav({ children }: { children: React.ReactNode }) {
@@ -13,6 +14,7 @@ export default async function Nav({ children }: { children: React.ReactNode }) {
         avatarUrl: user.user_metadata?.avatar_url ?? null,
       } : null}
       isAdmin={isAdminEmail(user?.email)}
+      canViewSales={Boolean(user?.email_confirmed_at && isSalesOwner(user.email))}
     >
       {children}
     </AppShell>

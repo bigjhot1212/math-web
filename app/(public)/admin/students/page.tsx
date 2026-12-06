@@ -4,6 +4,7 @@ import { BookOpenCheck, ChevronRight, CircleCheckBig, UsersRound } from 'lucide-
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { isAdminEmail } from '@/lib/payment-config'
+import { isSalesOwner } from '@/lib/sales-access'
 import { COURSES } from '@/content/course-videos'
 import {
   buildConfirmationMap,
@@ -93,6 +94,7 @@ export default async function StudentsAdminPage() {
             <h1 className="font-heading text-3xl font-semibold tracking-[-0.02em] text-foreground">ความก้าวหน้าของนักเรียน</h1>
             <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">เปิดดูข้อมูลเป้าหมาย ผลการฝึก และประวัติการสอบของนักเรียนแต่ละคนได้จากหน้านี้</p>
           </div>
+          {user.email_confirmed_at && isSalesOwner(user.email) && <Link href="/admin/sales" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium hover:bg-accent">ประวัติการซื้อ</Link>}
           <Link href="/admin/bank-transfers" className="inline-flex min-h-11 items-center justify-center rounded-lg border border-border px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">ตรวจสลิปการโอน</Link>
         </header>
 

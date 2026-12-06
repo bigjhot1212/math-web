@@ -15,6 +15,7 @@ type Props = {
   children: ReactNode
   user: { name: string; email: string; avatarUrl: string | null } | null
   isAdmin: boolean
+  canViewSales: boolean
 }
 const studentLinks = [
   ['/dashboard', 'ศูนย์บัญชาการ', LayoutDashboard],
@@ -28,7 +29,7 @@ const moreLinks = [['/courses', 'คอร์สของฉัน'], ['/profile
 const publicLinks = [['/practice', 'ภารกิจฝึกโจทย์'], ['/exam', 'สนามสอบจำลอง'], ['/treasure', 'ขุมทรัพย์'], ['/pricing', 'คอร์ส']] as const
 const adminLinks = [['/admin/students', 'นักเรียน'], ['/admin/bank-transfers', 'ตรวจสลิปการโอน'], ['/admin/premium', 'จัดการ Premium'], ['/admin/hunter-exam', 'ตรวจข้อสอบฮันเตอร์'], ['/admin/hunter-analytics', 'วิเคราะห์ข้อสอบฮันเตอร์']] as const
 
-export default function AppShell({ children, user, isAdmin }: Props) {
+export default function AppShell({ children, user, isAdmin, canViewSales }: Props) {
   const pathname = usePathname()
   const mode = getNavigationMode(pathname, Boolean(user))
   const workspace = mode === 'student' || mode === 'admin'
@@ -78,7 +79,7 @@ export default function AppShell({ children, user, isAdmin }: Props) {
         <aside className="shell-sidebar">
           <p className="sidebar-caption">{mode === 'admin' ? 'จัดการสมาคม' : 'เส้นทางการฝึก'}</p>
           <nav aria-label={mode === 'admin' ? 'เมนูแอดมิน' : 'เมนูนักเรียน'}>
-            {mode === 'admin' ? adminLinks.map(([href, label]) => navLink(href, label)) : studentLinks.map(([href, label, Icon]) => (
+            {mode === 'admin' ? <>{adminLinks.map(([href, label]) => navLink(href, label))}{canViewSales && navLink('/admin/sales', 'ประวัติการซื้อ')}</> : studentLinks.map(([href, label, Icon]) => (
               <Link key={href} href={href} className="shell-link" aria-current={active(href) ? 'page' : undefined}><Icon className="size-4" aria-hidden="true" />{label}</Link>
             ))}
           </nav>
@@ -103,7 +104,7 @@ export default function AppShell({ children, user, isAdmin }: Props) {
           </div></details>
         </nav>
       )}
-      {mode === 'admin' && <nav className="admin-mobile-nav" aria-label="เมนูแอดมินบนมือถือ">{adminLinks.map(([href, label]) => navLink(href, label))}{navLink('/dashboard', 'กลับไปฝึก')}</nav>}
+      {mode === 'admin' && <nav className="admin-mobile-nav" aria-label="เมนูแอดมินบนมือถือ">{adminLinks.map(([href, label]) => navLink(href, label))}{canViewSales && navLink('/admin/sales', 'ประวัติการซื้อ')}{navLink('/dashboard', 'กลับไปฝึก')}</nav>}
       {mode === 'public' && <footer className="shell-footer"><div><BrandMark className="size-10" /><p>{BRAND_FULL_NAME}<span>ฝึกทีละข้อ เก่งขึ้นทีละวัน</span></p></div><nav aria-label="ท้ายหน้า"><Link href="/treasure">ขุมทรัพย์อ่านฟรี</Link><Link href="/privacy">นโยบายความเป็นส่วนตัว</Link><a href="https://ig.me/m/j.3ra_" target="_blank" rel="noopener noreferrer">ติดต่อพี่ทาง Instagram</a></nav></footer>}
       {showFloatingSupport(pathname) && <a className="floating-support" href="https://ig.me/m/j.3ra_" target="_blank" rel="noopener noreferrer"><MessageCircle className="size-4" aria-hidden="true" />สอบถามพี่ทาง Instagram</a>}
     </div>
