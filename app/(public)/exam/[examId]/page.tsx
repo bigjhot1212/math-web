@@ -302,6 +302,11 @@ export default function ExamRoomPage() {
               {renderText(q.content.text)}
             </div>
 
+            {q.content.image && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={q.content.image} alt={`ภาพประกอบโจทย์ข้อ ${current + 1}`} className="mb-8 max-h-96 max-w-full rounded-lg bg-white object-contain" />
+            )}
+
             <Scratchpad
               key={`exam-${examId}-${q.id}`}
               storageKey={`exam:${examId}:${q.id}`}

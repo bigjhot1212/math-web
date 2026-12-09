@@ -17,7 +17,21 @@ export function normalizeExamAnswer(value: unknown): string {
 export function isCorrectExamAnswer(question: Question, value: unknown): boolean {
   const submitted = normalizeExamAnswer(value)
   const accepted = [question.answer, ...(question.acceptedAnswers ?? [])].map(normalizeExamAnswer)
-  return submitted.length > 0 && accepted.includes(submitted)
+  if (!submitted) return false
+  if (accepted.includes(submitted)) return true
+  // Numeric short answers remain equal when students write trailing zeros.
+  const canonicalDecimal = (answer: string) => {
+    if (!/^-?\d+(?:\.\d+)?$/.test(answer)) return null
+    const negative = answer.startsWith('-')
+    const [whole, fraction = ''] = (negative ? answer.slice(1) : answer).split('.')
+    const integer = whole.replace(/^0+(?=\d)/, '')
+    const decimals = fraction.replace(/0+$/, '')
+    const magnitude = decimals ? `${integer}.${decimals}` : integer
+    return negative && magnitude !== '0' ? `-${magnitude}` : magnitude
+  }
+  if (question.type !== 'short-answer') return false
+  const decimal = canonicalDecimal(submitted)
+  return decimal !== null && accepted.some(answer => canonicalDecimal(answer) === decimal)
 }
 
 export function hasExamAnswer(value: unknown): boolean {
