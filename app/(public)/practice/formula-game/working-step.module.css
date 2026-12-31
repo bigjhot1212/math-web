@@ -1,0 +1,26 @@
+.step { scroll-margin-top: 92px; overflow: hidden; border: 1px solid #D5C8A9; border-radius: 14px; background: #FFFDF6; }
+.head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 8px 8px 16px; background: #EDF5E9; color: #174B38; line-height: 1.6; }
+.head button { display: grid; flex: 0 0 44px; height: 44px; place-items: center; border-radius: 10px; }
+.head button:hover { background: #D9E8D4; }
+.head button:focus-visible { outline: 2px solid var(--primary); }
+.head svg { width: 18px; height: 18px; }
+
+/* Every line takes its full space from the start, so writing never moves the page. */
+.board { padding: 14px 16px 6px; font-size: 19px; line-height: 1.6; color: #123B35; }
+.row { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.line { --start: calc(var(--i) * 620ms + 120ms); position: relative; display: inline-block; padding: 2px 6px; border-radius: 8px; }
+.line[data-result] { font-weight: 600; background: #FFE9B5; animation: result-in 260ms var(--start) both; }
+.ink { display: inline-block; animation: write 520ms cubic-bezier(.35, 0, .4, 1) var(--start) both; }
+.ink[data-math] { white-space: nowrap; }
+.pen { position: absolute; top: 12%; bottom: 12%; left: 0; width: 3px; border-radius: 3px; background: #D08A1E; opacity: 0; animation: pen 520ms cubic-bezier(.35, 0, .4, 1) var(--start); }
+.reason { padding: 6px 16px 14px; font-size: 15px; line-height: 1.8; color: var(--muted-foreground); animation: reason-in 300ms calc(var(--lines) * 620ms + 160ms) both; }
+
+@keyframes write { from { clip-path: inset(-20% 100% -20% -2%); } to { clip-path: inset(-20% -2% -20% -2%); } }
+@keyframes pen { 0% { left: 0; opacity: 1; } 92% { opacity: 1; } 100% { left: calc(100% - 3px); opacity: 0; } }
+@keyframes result-in { from { background-color: transparent; } }
+@keyframes reason-in { from { opacity: 0; } }
+
+[data-still] .line, [data-still] .ink, [data-still] .pen, .step [data-still] .reason { animation: none; }
+@media (max-width: 1023px) { .board { font-size: 17px; } }
+@media (max-width: 640px) { .board { padding-inline: 10px; } }
+@media (prefers-reduced-motion: reduce) { .line, .ink, .pen, .reason { animation: none !important; } }

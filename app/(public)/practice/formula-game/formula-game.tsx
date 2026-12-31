@@ -1,38 +1,62 @@
 'use client'
 
 import Link from 'next/link'
-import { useState } from 'react'
-import { QUESTIONS, type Level } from './questions'
+import { useEffect, useState } from 'react'
+import { PLANS, visibleSteps } from './plans'
+import QuestionCard from './question-card'
+import { QUESTIONS, SHORTCUTS, type Level, type Question } from './questions'
+import WorkingStep from './working-step'
 
 const LEVELS: { id: Level; name: string; description: string }[] = [
   { id: 'start', name: 'เริ่มต้น', description: 'รู้จักแนวคิดและเลือกสูตรจากโจทย์สั้น' },
   { id: 'middle', name: 'ปานกลาง', description: 'เชื่อมวิธีคิดและสูตรหลายขั้น' },
-  { id: 'challenge', name: 'ท้าทาย', description: 'วางแผนหลายขั้นและตรวจเงื่อนไข' },
+  { id: 'challenge', name: 'ท้าทาย', description: 'โจทย์แนวข้อสอบ ฝึกเริ่มคิดเองโดยไม่บอกหัวข้อ' },
 ]
 
 export default function FormulaGame() {
   const [level, setLevel] = useState<Level | null>(null)
   const [index, setIndex] = useState(0)
-  const [done, setDone] = useState<string[]>([])
+  const [picked, setPicked] = useState<Record<string, string[]>>({})
+  const [fresh, setFresh] = useState<string | null>(null)
   const [feedback, setFeedback] = useState('')
-  const [hint, setHint] = useState(false)
+  const [hint, setHint] = useState(0)
+  const [planned, setPlanned] = useState<string[]>([])
   const [finished, setFinished] = useState(false)
   const questions = QUESTIONS.filter(question => question.level === level)
   const current = questions[index]
-  const completed = Boolean(current && done.includes(current.finish))
-  const options = current ? [...current.steps.map(item => ({ ...item, valid: true, feedback: '' })), ...current.distractors.map(item => ({ ...item, id: `wrong-${item.label}`, valid: false }))].sort((a, b) => {
+  const done = (current && picked[current.id]) ?? []
+  const isDone = (question: Question) => picked[question.id]?.some(id => id === question.finish || id === SHORTCUTS[question.id]?.id) ?? false
+  const shortcut = current && SHORTCUTS[current.id]
+  const allSteps = current ? [...current.steps, ...(shortcut ? [shortcut] : [])] : []
+  const otherWay = !shortcut ? [] : done.includes(shortcut.id) ? current.steps : [shortcut]
+  const completed = Boolean(current && isDone(current))
+  const passed = questions.map(isDone)
+  const upcoming = [...questions.keys()].map(i => (index + 1 + i) % questions.length).find(i => !passed[i])
+  const exam = current?.level === 'challenge'
+  const planning = Boolean(current && PLANS[current.id] && !planned.includes(current.id))
+  const nextStep = current?.steps.find(item => !done.includes(item.id) && (item.requires ?? []).every(id => done.includes(id)))
+  const options = current ? [...[...visibleSteps(current, done), ...(shortcut ? [shortcut] : [])].map(item => ({ ...item, valid: true, feedback: '' })), ...current.distractors.map(item => ({ ...item, id: `wrong-${item.label}`, valid: false }))].sort((a, b) => {
     const hash = (value: string) => [...`${current.id}:${value}`].reduce((acc, char) => (acc * 31 + char.charCodeAt(0)) >>> 0, 7)
     return hash(a.id) - hash(b.id)
   }) : []
 
-  function start(next: Level) { setLevel(next); setIndex(0); setDone([]); setFeedback(''); setHint(false); setFinished(false) }
-  function next() { if (index + 1 >= questions.length) setFinished(true); else { setIndex(index + 1); setDone([]); setFeedback(''); setHint(false) } }
+  // Load the maths fonts on the level screen so the first equation does not appear blank.
+  useEffect(() => { for (const font of ['1em KaTeX_Main', 'italic 1em KaTeX_Math', '1em KaTeX_Size1', '1em KaTeX_Size2', '1em KaTeX_Size3', '1em KaTeX_Size4']) void document.fonts.load(font) }, [])
+
+  function goTo(target: number) { setIndex(target); setFresh(null); setFeedback(''); setHint(0) }
+  function start(next: Level) {
+    const set = QUESTIONS.filter(question => question.level === next)
+    const firstOpen = set.findIndex(question => !isDone(question))
+    if (firstOpen < 0) setPicked(Object.fromEntries(Object.entries(picked).filter(([id]) => !set.some(question => question.id === id))))
+    setLevel(next); setFinished(false); goTo(Math.max(firstOpen, 0))
+  }
+  function next() { if (upcoming === undefined) setFinished(true); else goTo(upcoming) }
   function choose(id: string) {
-    const selected = current.steps.find(item => item.id === id)
+    const selected = allSteps.find(item => item.id === id)
     if (!selected) return
     if (done.includes(id)) { setFeedback('ขั้นนี้ทำแล้ว ลองเลือกขั้นต่อไป'); return }
     if (selected.requires?.some(required => !done.includes(required))) { setFeedback(selected.missing ?? 'ยังขาดข้อมูลบางอย่าง ลองหาข้อมูลที่จำเป็นก่อน'); return }
-    setDone([...done, id]); setFeedback(''); setHint(false)
+    setPicked({ ...picked, [current.id]: [...done, id] }); setFresh(id); setFeedback(''); setHint(0)
   }
 
   if (!level || finished) return <main className="mx-auto min-h-screen max-w-5xl px-5 py-10 sm:px-8">
@@ -44,9 +68,11 @@ export default function FormulaGame() {
 
   return <main className="mx-auto min-h-screen max-w-5xl px-5 py-8 sm:px-8">
     <button onClick={() => setLevel(null)} className="text-sm font-semibold text-primary underline underline-offset-4">← เลือกระดับใหม่</button>
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-3"><p className="font-semibold text-primary">{LEVELS.find(item => item.id === level)?.name} · ข้อ {index + 1} / {questions.length} · {current.topic}</p><span className="text-sm text-muted-foreground">ฝึกวางแผน · ไม่กระทบแรงก์</span></div>
-    <section className="mt-4 rounded-xl bg-primary p-6 text-primary-foreground sm:p-8"><h1 className="font-heading text-xl font-bold">โจทย์</h1><p className="mt-4 text-xl leading-8 sm:text-2xl">{current.prompt}</p></section>
-    <div className="mt-7 grid gap-8 md:grid-cols-2"><section><h2 className="font-heading text-xl font-bold">{completed ? 'ทำข้อนี้สำเร็จแล้ว' : 'เลือกสิ่งที่ควรทำต่อ'}</h2><p className="mt-2 text-sm text-muted-foreground">บางข้อเลือกขั้นตอนที่เป็นอิสระต่อกันสลับลำดับได้</p><div className="mt-4 grid gap-2">{options.map(item => <button key={item.id} disabled={completed} onClick={() => item.valid ? choose(item.id) : setFeedback(item.feedback)} className="rounded-lg border border-border bg-card px-4 py-3 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"><span className="font-semibold">{item.label}</span><span className="ml-2 text-sm text-muted-foreground">{item.formula}</span>{done.includes(item.id) && <span className="ml-2 text-sm text-primary">✓ ทำแล้ว</span>}</button>)}</div>{!completed && <button onClick={() => setHint(!hint)} className="mt-4 font-semibold text-primary underline underline-offset-4">{hint ? 'ซ่อนคำใบ้' : 'ขอคำใบ้'}</button>}{hint && <p className="mt-2 text-sm leading-6 text-muted-foreground">{current.hint}</p>}{feedback && <p role="status" className="mt-4 rounded-lg bg-accent p-4 leading-6">{feedback}</p>}</section>
-    <section aria-live="polite"><h2 className="font-heading text-xl font-bold">เส้นทางความคิด</h2>{done.length === 0 ? <p className="mt-4 leading-7 text-muted-foreground">เลือกขั้นแรก แล้วผลการคำนวณจะปรากฏตรงนี้</p> : <ol className="mt-4 space-y-3">{done.map((id, i) => { const item = current.steps.find(step => step.id === id)!; return <li key={id} className="rounded-lg border border-border bg-card p-4 leading-7"><strong className="text-primary">ขั้นที่ {i + 1} · {item.label}</strong><p className="mt-2">{item.result}</p></li> })}</ol>}{completed && <div className="mt-5 rounded-lg bg-accent p-4"><strong>วางแผนได้ครบแล้ว!</strong><button onClick={next} className="mt-4 block min-h-11 rounded-lg bg-primary px-5 py-2 font-semibold text-primary-foreground">{index + 1 === questions.length ? 'จบชุด' : 'ข้อต่อไป →'}</button></div>}</section></div>
+    <QuestionCard question={current} levelName={LEVELS.find(item => item.id === level)?.name ?? ''} index={index} passed={passed} onSelect={goTo} />
+    {planning ? <section className="mt-7"><h2 className="font-heading text-xl font-bold">ก่อนลงมือ: จะตอบข้อนี้ได้ ต้องรู้อะไรก่อน?</h2><p className="mt-2 text-sm leading-6 text-muted-foreground">อ่านสิ่งที่โจทย์ถาม แล้วคิดย้อนกลับว่ายังขาดอะไร ลองคิดในใจก่อนกดเลือก</p>
+      <div className="mt-4 grid gap-2">{PLANS[current.id].map(option => <button key={option.label} onClick={() => { if (option.correct) setPlanned([...planned, current.id]); setFeedback(option.feedback) }} className="min-h-12 rounded-lg border border-border bg-card px-4 py-3 text-left font-semibold hover:border-primary focus-visible:outline-2 focus-visible:outline-primary">{option.label}</button>)}</div>
+      {feedback && <p role="status" className="mt-4 rounded-lg bg-accent p-4 leading-7">{feedback}</p>}
+    </section> : <div className="mt-7 grid gap-8 md:grid-cols-2"><section><h2 className="font-heading text-xl font-bold">{completed ? 'ทำข้อนี้สำเร็จแล้ว' : exam && done.length === 0 ? 'จะเริ่มจากตรงไหน?' : 'เลือกสิ่งที่ควรทำต่อ'}</h2><p className="mt-2 text-sm text-muted-foreground">{exam ? 'ขั้นต่อไปจะเพิ่มขึ้นมาเมื่อทำขั้นก่อนหน้าแล้ว และบางขั้นเริ่มก่อนกันได้' : 'บางข้อเลือกขั้นตอนที่เป็นอิสระต่อกันสลับลำดับได้'}</p><div className="mt-4 grid gap-2">{options.map(item => <button key={item.id} disabled={completed} onClick={() => item.valid ? choose(item.id) : setFeedback(item.feedback)} className="rounded-lg border border-border bg-card px-4 py-3 text-left hover:border-primary focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-60"><span className="font-semibold">{item.label}</span>{(!exam || done.includes(item.id)) && <span className="ml-2 text-sm text-muted-foreground">{item.formula}</span>}{done.includes(item.id) && <span className="ml-2 text-sm text-primary">✓ ทำแล้ว</span>}</button>)}</div>{!completed && hint < 2 && <button onClick={() => setHint(hint + 1)} className="mt-4 min-h-11 font-semibold text-primary underline underline-offset-4">{hint === 0 ? 'ขอคำใบ้' : 'ยังไปต่อไม่ได้ ขอดูขั้นถัดไป'}</button>}{!completed && hint > 0 && <p className="mt-2 text-sm leading-6 text-muted-foreground">{current.hint}</p>}{!completed && hint > 1 && nextStep && <p className="mt-2 text-sm font-semibold leading-6 text-primary">ขั้นที่ทำได้ตอนนี้: {nextStep.label}</p>}{feedback && <p role="status" className="mt-4 rounded-lg bg-accent p-4 leading-6">{feedback}</p>}</section>
+    <section aria-live="polite" className={done.length > 0 ? 'order-first md:order-none' : undefined}><h2 className="font-heading text-xl font-bold">เส้นทางความคิด</h2>{done.length === 0 ? <p className="mt-4 leading-7 text-muted-foreground">เลือกขั้นแรก แล้วผลการคำนวณจะปรากฏตรงนี้</p> : <ol className="mt-4 space-y-3">{done.map((id, i) => { const item = allSteps.find(step => step.id === id)!; return <WorkingStep key={`${current.id}-${id}`} fresh={id === fresh} questionId={current.id} step={item} number={i + 1} /> })}</ol>}{completed && otherWay.length > 0 && <details className="mt-5 rounded-lg border border-border p-4"><summary className="min-h-11 cursor-pointer content-center font-semibold text-primary">ข้อนี้ทำได้อีกวิธี กดดู</summary><ol className="mt-3 space-y-3">{otherWay.map((item, i) => <WorkingStep key={`${current.id}-other-${item.id}`} fresh={false} questionId={current.id} step={item} number={i + 1} />)}</ol></details>}{completed && <div className="mt-5 rounded-lg bg-accent p-4"><strong>วางแผนได้ครบแล้ว!</strong><button onClick={next} className="mt-4 block min-h-11 rounded-lg bg-primary px-5 py-2 font-semibold text-primary-foreground">{upcoming === undefined ? 'จบชุด' : upcoming > index ? 'ข้อต่อไป →' : `ไปข้อ ${upcoming + 1} ที่ยังไม่ได้ทำ →`}</button></div>}</section></div>}
   </main>
 }
