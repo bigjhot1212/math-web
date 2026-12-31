@@ -5,14 +5,14 @@ import { Line, Tex } from './tex'
 import { WORK } from './work'
 import styles from './working-step.module.css'
 
-type Props = { questionId: string; step: Step; number: number; fresh: boolean }
+type Props = { questionId: string; step: Step; number: number; fresh: boolean; working?: string[] }
 
-export default function WorkingStep({ questionId, step, number, fresh }: Props) {
+export default function WorkingStep({ questionId, step, number, fresh, working }: Props) {
   // Only a step the student has just picked writes itself out; steps from a revisited question appear complete.
   const [picked] = useState(fresh)
   const [run, setRun] = useState(0)
   const item = useRef<HTMLLIElement>(null)
-  const lines = WORK[questionId]?.[step.id] ?? []
+  const lines = working ?? WORK[questionId]?.[step.id] ?? []
 
   // Bring a newly picked step into view, mainly on phones where buttons fill the screen.
   useEffect(() => {

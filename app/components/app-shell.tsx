@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { usePathname } from 'next/navigation'
-import { BookOpen, Compass, GraduationCap, LayoutDashboard, Map, Menu, MessageCircle, ShieldCheck, Trophy } from 'lucide-react'
+import { BookOpen, Compass, GraduationCap, LayoutDashboard, Lightbulb, Map, Menu, MessageCircle, ShieldCheck, Trophy } from 'lucide-react'
 import { getNavigationMode, showFloatingSupport } from '@/lib/navigation'
 import { BRAND_FULL_NAME } from '@/lib/brand'
 import BrandMark from './brand-mark'
@@ -21,12 +21,13 @@ const studentLinks = [
   ['/dashboard', 'ศูนย์บัญชาการ', LayoutDashboard],
   ['/practice', 'ภารกิจฝึกโจทย์', Compass],
   ['/exam', 'สนามสอบจำลอง', GraduationCap],
+  ['/practice/formula-game', 'เกมเลือกสูตร', Lightbulb],
   ['/leaderboard', 'อันดับฮันเตอร์', Trophy],
   ['/hunter-guide', 'เส้นทางฮันเตอร์', Map],
   ['/treasure', 'ขุมทรัพย์', BookOpen],
 ] as const
 const moreLinks = [['/courses', 'คอร์สของฉัน'], ['/profile', 'ข้อมูลของฉัน'], ['/pricing', 'เลือกซื้อคอร์ส'], ['/premium', 'แบบฝึกหัด Premium'], ['/cart', 'ตะกร้าคอร์ส']] as const
-const publicLinks = [['/practice', 'ภารกิจฝึกโจทย์'], ['/exam', 'สนามสอบจำลอง'], ['/treasure', 'ขุมทรัพย์'], ['/pricing', 'คอร์ส']] as const
+const publicLinks = [['/practice', 'ภารกิจฝึกโจทย์'], ['/practice/formula-game', 'เกมเลือกสูตร'], ['/exam', 'สนามสอบจำลอง'], ['/treasure', 'ขุมทรัพย์'], ['/pricing', 'คอร์ส']] as const
 const adminLinks = [['/admin/students', 'นักเรียน'], ['/admin/bank-transfers', 'ตรวจสลิปการโอน'], ['/admin/premium', 'จัดการ Premium'], ['/admin/hunter-exam', 'ตรวจข้อสอบฮันเตอร์'], ['/admin/hunter-analytics', 'วิเคราะห์ข้อสอบฮันเตอร์']] as const
 
 export default function AppShell({ children, user, isAdmin, canViewSales }: Props) {

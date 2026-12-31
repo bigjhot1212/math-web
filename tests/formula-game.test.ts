@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import katex from 'katex'
 import { CARDS } from '../app/(public)/practice/formula-game/cards.ts'
 import { WORK } from '../app/(public)/practice/formula-game/work.ts'
+import { TRAPS } from '../app/(public)/practice/formula-game/traps.ts'
 import { PLANS, visibleSteps } from '../app/(public)/practice/formula-game/plans.ts'
 import { QUESTIONS, SHORTCUTS } from '../app/(public)/practice/formula-game/questions.ts'
 
@@ -47,7 +48,7 @@ test('every playable order reaches the finish without a dead end', () => {
 test('blocked steps explain what is missing and every button is distinct', () => {
   for (const q of QUESTIONS) {
     for (const s of q.steps) if (s.requires?.length) assert.ok(s.missing, `${q.id}: ${s.id}`)
-    const labels = [...q.steps, ...(SHORTCUTS[q.id] ? [SHORTCUTS[q.id]] : []), ...q.distractors].map(option => option.label)
+    const labels = [...q.steps, ...(SHORTCUTS[q.id] ? [SHORTCUTS[q.id]] : []), ...q.distractors, ...TRAPS[q.id].more.map(([label]) => ({ label })), ...(TRAPS[q.id].path ? [TRAPS[q.id].path!] : [])].map(option => option.label)
     assert.equal(new Set(labels).size, labels.length, q.id)
     assert.ok(q.distractors.length > 0 && q.distractors.every(option => option.feedback), q.id)
   }
@@ -58,6 +59,21 @@ test('a shortcut belongs to a real question, needs no other step and gives the s
     const q = QUESTIONS.find(item => item.id === id)
     assert.ok(q && !shortcut.requires?.length && !q.steps.some(s => s.id === shortcut.id), id)
     assert.equal(WORK[id][shortcut.id].at(-1), WORK[id][q.finish].at(-1), id)
+  }
+})
+
+test('every question has enough traps, and no false path reaches the real answer', () => {
+  assert.deepEqual(Object.keys(TRAPS).sort(), QUESTIONS.map(q => q.id).sort())
+  const plain = (tex: string) => (tex.startsWith('~') ? tex : tex.split('=').at(-1)!).replace(/[\s$]|\\d?frac/g, '')
+  for (const q of QUESTIONS) {
+    const { path, more } = TRAPS[q.id]
+    assert.ok(q.distractors.length + more.length + (path ? 1 : 0) >= (q.level === 'challenge' ? 6 : 4), q.id)
+    assert.ok(more.every(([label, feedback, formula]) => label && feedback && (q.level === 'challenge' || formula)), q.id)
+    assert.equal(Boolean(path), q.level !== 'start', q.id)
+    if (!path) continue
+    assert.ok(path.work.length >= 2 && path.claim && path.why, q.id)
+    assert.notEqual(plain(path.work.at(-1)!), plain(WORK[q.id][q.finish].at(-1)!), q.id)
+    for (const line of path.work) for (const tex of line.startsWith('~') ? line.split('$').filter((_, i) => i % 2) : [line]) assert.doesNotThrow(() => katex.renderToString(tex, { throwOnError: true, strict: 'ignore' }), `${q.id}: ${tex}`)
   }
 })
 
