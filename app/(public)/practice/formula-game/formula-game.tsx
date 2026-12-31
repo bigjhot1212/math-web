@@ -6,7 +6,7 @@ import { QUESTIONS, type Level } from './questions'
 
 const LEVELS: { id: Level; name: string; description: string }[] = [
   { id: 'start', name: 'เริ่มต้น', description: 'รู้จักแนวคิดและเลือกสูตรจากโจทย์สั้น' },
-  { id: 'middle', name: 'ปานกลาง', description: 'เชื่อมวิธีคิดและสูตร 2–3 ขั้น' },
+  { id: 'middle', name: 'ปานกลาง', description: 'เชื่อมวิธีคิดและสูตรหลายขั้น' },
   { id: 'challenge', name: 'ท้าทาย', description: 'วางแผนหลายขั้นและตรวจเงื่อนไข' },
 ]
 

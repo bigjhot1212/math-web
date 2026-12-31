@@ -23,3 +23,28 @@ test('independent steps do not force a single order', () => {
   const continuity = QUESTIONS.find(q => q.id === 'c1')!
   for (const id of ['left', 'right', 'value']) assert.deepEqual(continuity.steps.find(s => s.id === id)?.requires ?? [], [])
 })
+
+test('every playable order reaches the finish without a dead end', () => {
+  for (const q of QUESTIONS) {
+    const pending: string[][] = [[]]
+    while (pending.length) {
+      const done = pending.pop()!
+      if (done.includes(q.finish)) {
+        assert.equal(done.length, q.steps.length, `${q.id}: finished early via ${done.join(' > ')}`)
+        continue
+      }
+      const open = q.steps.filter(s => !done.includes(s.id) && (s.requires ?? []).every(id => done.includes(id)))
+      assert.ok(open.length > 0, `${q.id}: stuck after ${done.join(' > ')}`)
+      for (const s of open) pending.push([...done, s.id])
+    }
+  }
+})
+
+test('blocked steps explain what is missing and every button is distinct', () => {
+  for (const q of QUESTIONS) {
+    for (const s of q.steps) if (s.requires?.length) assert.ok(s.missing, `${q.id}: ${s.id}`)
+    const labels = [...q.steps, ...q.distractors].map(option => option.label)
+    assert.equal(new Set(labels).size, labels.length, q.id)
+    assert.ok(q.distractors.length > 0 && q.distractors.every(option => option.feedback), q.id)
+  }
+})
