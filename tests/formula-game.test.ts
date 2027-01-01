@@ -113,7 +113,7 @@ test('challenge questions ask for a plan and do not reveal later steps', () => {
   assert.deepEqual(Object.keys(PLANS).sort(), challenge.map(q => q.id).sort())
   for (const q of challenge) {
     assert.equal(PLANS[q.id].filter(option => option.correct).length, SHORTCUTS[q.id] ? 2 : 1, q.id)
-    assert.ok(PLANS[q.id].length >= 3 && q.distractors.length >= 3 && q.steps.length >= 3, q.id)
+    assert.ok(PLANS[q.id].length === 5 && new Set(PLANS[q.id].map(option => option.label)).size === 5 && q.distractors.length >= 3 && q.steps.length >= 3, q.id)
     assert.ok(!visibleSteps(q, []).some(s => s.requires?.length), q.id)
     // Choosing any open step must always leave another open step visible until the finish.
     const pending: string[][] = [[]]
